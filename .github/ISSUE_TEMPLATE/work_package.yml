@@ -1,0 +1,82 @@
+name: Work Package
+description: Create a new work package issue for the IoT AI IDS project
+title: "[WP]: "
+labels: ["work-package"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for creating a work package. Please fill out all required fields.
+        
+        **Important**: Akhina's permitted work is strictly non-technical project coordination, literature/reference organization, meeting minutes, academic writing coordination/editing, and presentation preparation. Do NOT assign coding, networking, data processing, ML, technical testing, or technical implementation to Akhina.
+
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What is the goal of this work package?
+      placeholder: Describe the objective clearly and concisely
+    validations:
+      required: true
+
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Accountable Owner
+      description: Who is responsible for delivering this work?
+      options:
+        - Fateh
+        - MCYT
+        - Lapirouz
+        - Okba
+        - Akhina
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: What must be completed before this work can start?
+      placeholder: List any issues, tasks, or external factors that are prerequisites
+    validations:
+      required: true
+
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation Steps
+      description: What are the steps to complete this work?
+      placeholder: |
+        1. Step one
+        2. Step two
+        3. Step three
+    validations:
+      required: true
+
+  - type: textarea
+    id: outputs
+    attributes:
+      label: Expected Outputs
+      description: What artifacts, code, or results are expected?
+      placeholder: List the deliverables
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: How will we know this is complete?
+      placeholder: List measurable conditions for completion
+    validations:
+      required: true
+
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing Evidence
+      description: What testing or verification is required?
+      placeholder: Describe test results, screenshots, or verification steps
+    validations:
+      required: false
