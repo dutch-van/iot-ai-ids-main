@@ -1,0 +1,6 @@
+line-length = 120
+src = ["."]
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # the formatter handles code; long sentences may stay on one line

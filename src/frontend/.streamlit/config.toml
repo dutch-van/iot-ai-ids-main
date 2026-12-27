@@ -1,0 +1,52 @@
+# Visual conventions are documented in docs/frontend/design.md.
+# Hex values here must stay in step with components/theme.py.
+
+[client]
+toolbarMode = "viewer"
+showErrorDetails = "none"
+showErrorLinks = false
+
+[server]
+# This computer only. See src/frontend/README.md before sharing it on a network.
+address = "localhost"
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+font = "'Source Sans', 'Segoe UI', sans-serif"
+headingFont = "Bahnschrift, 'DIN Alternate', 'Source Sans', sans-serif"
+headingFontSizes = ["1.875rem", "1.25rem", "1.0625rem", "1rem", "1rem", "1rem"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+baseRadius = "4px"
+buttonRadius = "4px"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#0f6a9b"
+backgroundColor = "#f7f9fa"
+secondaryBackgroundColor = "#e8edf1"
+textColor = "#17212b"
+linkColor = "#0f6a9b"
+borderColor = "#d3dbe2"
+dataframeBorderColor = "#d3dbe2"
+dataframeHeaderBackgroundColor = "#eef2f5"
+
+[theme.light.sidebar]
+backgroundColor = "#e8edf1"
+secondaryBackgroundColor = "#f7f9fa"
+
+[theme.dark]
+primaryColor = "#6bbbe4"
+backgroundColor = "#1b242f"
+secondaryBackgroundColor = "#263241"
+textColor = "#e6ecf2"
+linkColor = "#6bbbe4"
+borderColor = "#36444f"
+dataframeBorderColor = "#36444f"
+dataframeHeaderBackgroundColor = "#222d3a"
+
+[theme.dark.sidebar]
+backgroundColor = "#141b24"
+secondaryBackgroundColor = "#222d3a"

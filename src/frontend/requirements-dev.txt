@@ -1,0 +1,6 @@
+# Dashboard + mock API + tests
+-r requirements.txt
+fastapi>=0.120,<1
+uvicorn[standard]>=0.35,<1
+pytest>=8,<10
+ruff>=0.12

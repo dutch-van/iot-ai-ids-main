@@ -1,0 +1,118 @@
+/* Tokens switch with Streamlit's own theme through color-scheme. Keep in step with components/theme.py. */
+.stApp {
+  --ids-ground: light-dark(#f7f9fa, #1b242f);
+  --ids-raised: light-dark(#ffffff, #141b24);
+  --ids-ink: light-dark(#17212b, #e6ecf2);
+  --ids-ink-soft: light-dark(#566472, #a3b1c0);
+  --ids-line: light-dark(#d3dbe2, #36444f);
+  --ids-benign: light-dark(#8898a8, #66788c);
+  --ids-attack: light-dark(#b53a2e, #e06a57);
+  --ids-sev-1: light-dark(#e79a8d, #8f4d46);
+  --ids-sev-2: light-dark(#d4695a, #b8574b);
+  --ids-sev-3: light-dark(#b53a2e, #e06a57);
+  --ids-sev-4: light-dark(#7d1a15, #ff957f);
+  --ids-ok: light-dark(#1d7a4c, #5cc08a);
+  --ids-warn: light-dark(#8a5d00, #e0b04a);
+  --ids-accent: light-dark(#0f6a9b, #6bbbe4);
+  --ids-display: Bahnschrift, "DIN Alternate", "Source Sans", sans-serif;
+}
+
+/* Page frame */
+.stMainBlockContainer { max-width: 84rem; padding-top: 4.5rem; padding-bottom: 4rem; }
+.ids-page h1, .ids-section h2, .ids-incident h1 { font-family: var(--ids-display); font-weight: 600; margin: 0; padding: 0; text-wrap: balance; }
+.ids-page h1 { font-size: 1.875rem; line-height: 1.15; }
+.ids-page p { margin: .35rem 0 0; color: var(--ids-ink-soft); max-width: 68ch; }
+.ids-section { padding-top: 1.25rem; }
+.ids-section h2 { font-size: 1.1875rem; line-height: 1.25; }
+.ids-section p { margin: .2rem 0 0; color: var(--ids-ink-soft); font-size: .9375rem; max-width: 68ch; }
+
+/* Heading beside its Table button: the text gives way, the button keeps its place */
+.stApp [class*="st-key-head-"] { overflow: visible; }
+.stApp [class*="st-key-head-"] > :first-child { flex: 1 1 0; min-width: 0; }
+.stApp [class*="st-key-head-"] > :last-child { flex: none; }
+
+/* Data-source strip: placeholders and replays must never pass as live detection */
+.ids-source { display: flex; gap: .75rem; align-items: baseline; padding: .5rem .875rem; border-radius: 4px; font-size: .9375rem;
+  color: var(--ids-ink); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ids-warn) 14%, transparent) 0 10px, color-mix(in srgb, var(--ids-warn) 7%, transparent) 10px 20px); }
+.ids-source b { white-space: nowrap; }
+
+/* Readouts: one strip of figures, not a row of cards */
+.stApp .ids-readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1.25rem 0; margin: 0; padding: 0; }
+.ids-readouts > div { padding: 0 1.25rem; border-left: 1px solid var(--ids-line); }
+.ids-readouts > div:first-child { padding-left: 0; border-left: 0; }
+.ids-readouts dt { color: var(--ids-ink-soft); font-size: .9375rem; display: flex; align-items: center; gap: .45rem; }
+.stApp .ids-pairs { grid-template-columns: 1fr 1fr; }
+.ids-pairs > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+.ids-readouts dd { margin: 0; }
+.ids-readouts dd.v { font-family: var(--ids-display); font-size: 2.125rem; line-height: 1.2; font-weight: 600; }
+.ids-readouts dd.v.small { font-size: 1.375rem; line-height: 1.7; white-space: nowrap; }
+.ids-readouts dd.n { color: var(--ids-ink-soft); font-size: .875rem; }
+
+/* Flow tape */
+.ids-tape { --h: 4.75rem; display: flex; justify-content: flex-end; align-items: flex-end; overflow: hidden; height: var(--h); padding: 1.375rem .625rem .5rem;
+  background: var(--ids-raised); border: 1px solid var(--ids-line); border-radius: 4px; }
+.ids-tape-large { --h: 8.5rem; }
+.ids-tape-empty { justify-content: center; align-items: center; padding: 0; color: var(--ids-ink-soft); }
+.ids-tape i { position: relative; width: 5px; height: 100%; flex: none; display: flex; align-items: flex-end; }
+.ids-tape i::after { content: ""; width: 3px; height: 30%; border-radius: 1px 1px 0 0; background: var(--ids-benign); }
+.ids-tape i.attack::after { height: 100%; background: var(--ids-attack); }
+.ids-tape i:hover::after { background: var(--ids-ink); }
+.ids-tape b { position: absolute; left: 0; bottom: calc(100% + 3px); font: normal 600 .8125rem/1 var(--ids-display); white-space: nowrap; color: var(--ids-ink); }
+.ids-tape b.end { left: auto; right: 2px; }
+.ids-tape-key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding-top: .4rem; font-size: .875rem; color: var(--ids-ink-soft); font-variant-numeric: tabular-nums; }
+.ids-tape-key span { display: inline-flex; align-items: flex-end; gap: .4rem; }
+.ids-push { margin-left: auto; }
+.ids-key-benign, .ids-key-attack { width: 3px; border-radius: 1px 1px 0 0; margin-bottom: .22em; }
+.ids-key-benign { height: 5px; background: var(--ids-benign); }
+.ids-key-attack { height: 13px; background: var(--ids-attack); }
+
+/* Severity bars */
+.ids-sev { display: inline-flex; align-items: flex-end; gap: 2px; height: .875rem; }
+.ids-sev i { width: 4px; border-radius: 1px; background: color-mix(in srgb, var(--ids-benign) 40%, transparent); }
+.ids-sev i:nth-child(1) { height: 35%; } .ids-sev i:nth-child(2) { height: 56%; } .ids-sev i:nth-child(3) { height: 78%; } .ids-sev i:nth-child(4) { height: 100%; }
+.ids-sev[data-level="1"] i.on { background: var(--ids-sev-1); }
+.ids-sev[data-level="2"] i.on { background: var(--ids-sev-2); }
+.ids-sev[data-level="3"] i.on { background: var(--ids-sev-3); }
+.ids-sev[data-level="4"] i.on { background: var(--ids-sev-4); }
+.ids-sev-badge { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+
+/* Rows used for alert lists, facts and system components */
+.stApp .ids-rows { display: grid; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.ids-rows > div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--ids-line); }
+.ids-rows > div:first-child { border-top: 0; }
+.ids-rows dt, .ids-rows .k { color: var(--ids-ink-soft); }
+.ids-rows dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.ids-muted { color: var(--ids-ink-soft); }
+.ids-meta { color: var(--ids-ink-soft); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+
+/* State marks: shape and word first, color second */
+.ids-state { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+.ids-state::before { content: ""; width: .625rem; height: .625rem; flex: none; border-radius: 50%; border: 2px solid var(--ids-ink-soft); }
+.ids-state[data-tone="ok"]::before { background: var(--ids-ok); border-color: var(--ids-ok); }
+.ids-state[data-tone="warn"]::before { border-color: var(--ids-warn); border-radius: 2px; transform: rotate(45deg); }
+.ids-state[data-tone="bad"]::before { background: var(--ids-attack); border-color: var(--ids-attack); border-radius: 2px; }
+
+/* Incident heading */
+.ids-incident h1 { font-size: 1.875rem; line-height: 1.2; }
+.ids-incident p { margin: .4rem 0 0; display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; color: var(--ids-ink-soft); }
+
+/* Incident history: a real sequence, so it gets a line */
+.stApp .ids-history { list-style: none; margin: 0; padding: 0; }
+.ids-history li { position: relative; padding: 0 0 1rem 1.25rem; margin: 0; border-left: 2px solid var(--ids-line); }
+.ids-history li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.ids-history li::before { content: ""; position: absolute; left: -6px; top: .4rem; width: 10px; height: 10px; border-radius: 50%; background: var(--ids-ground); border: 2px solid var(--ids-ink-soft); box-sizing: border-box; }
+.ids-history li:last-child::before { background: var(--ids-accent); border-color: var(--ids-accent); }
+.ids-history b { font-weight: 600; }
+
+/* Streamlit puts white text on every primary button; the dark theme's light blue needs dark text */
+.stApp [data-testid="stBaseButton-primary"], .stApp [data-testid="stBaseButton-primaryFormSubmit"] { color: light-dark(#ffffff, #10181f); }
+
+/* Empty and failure states */
+.ids-note { padding: 1rem 0; color: var(--ids-ink-soft); max-width: 60ch; }
+.ids-note b { display: block; color: var(--ids-ink); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .stApp .ids-readouts { grid-template-columns: 1fr 1fr; }
+  .ids-readouts > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .ids-source { flex-direction: column; gap: .125rem; }
+}
