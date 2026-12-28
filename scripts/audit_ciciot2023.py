@@ -82,6 +82,7 @@ def audit_directory(
     label_distribution: Counter[str] = Counter()
 
     for csv_path in csv_files:
+        folder_label = csv_path.parent.name if csv_path.parent != input_dir else None
         for chunk in iter_csv_chunks(csv_path, chunk_size=chunk_size, add_source_ids=False):
             result = validate_dataframe(chunk, spec)
             rep = result.report
@@ -92,7 +93,11 @@ def audit_directory(
             missing_values.update(rep.missing_values_by_column)
             infinite_values.update(rep.infinite_values_by_column)
             non_numeric_values.update(rep.non_numeric_values_by_column)
-            label_distribution.update(rep.label_distribution)
+            if resolved_label is not None:
+                label_distribution.update(rep.label_distribution)
+            elif folder_label is not None and rep.valid_rows:
+                # Derive class distribution from the parent directory when CSVs omit a label column
+                label_distribution[folder_label] += rep.valid_rows
 
     summary = {
         "dataset_version": dataset_version,
