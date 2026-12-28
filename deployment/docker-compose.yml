@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-iot_ids}
+      POSTGRES_USER: ${POSTGRES_USER:-iot_ids_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-iot_ids_user} -d ${POSTGRES_DB:-iot_ids}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ids_net
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deployment/backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iot_ids_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-iot_ids}
+      MODEL_PATH: ${MODEL_PATH:-/app/models/artifacts}
+      DATA_SOURCE: ${DATA_SOURCE:-live}
+      IDS_OPERATOR_TOKEN: ${IDS_OPERATOR_TOKEN:?Set IDS_OPERATOR_TOKEN in .env}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../models/artifacts:/app/models/artifacts:ro
+    networks:
+      - ids_net
+
+volumes:
+  postgres_data:
+
+networks:
+  ids_net:
+    driver: bridge
