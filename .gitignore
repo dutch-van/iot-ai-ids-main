@@ -67,8 +67,8 @@ htmlcov/
 .coverage.*
 
 # Data directories (raw and processed)
-data/raw/
-data/processed/
+/data/raw/*
+/data/processed/*
 captures/
 
 # Model artifacts
@@ -76,13 +76,14 @@ captures/
 *.h5
 *.joblib
 *.model
-models/
+/models/*
 model_artifacts/
 
 # Allow README placeholders and manifests
 !data/raw/README.md
 !data/processed/README.md
 !models/README.md
+!models/baseline-manifest.json
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !models/.gitkeep

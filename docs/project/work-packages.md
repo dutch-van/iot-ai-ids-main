@@ -4,17 +4,17 @@ This document defines the work packages (WP) for the IoT AI IDS project, their d
 
 ## Work Package Overview
 
-| WP | Name | Owner | Dependencies | Gate |
-|----|------|-------|--------------|------|
-| WP1 | Foundation & Design | Fateh | None | Architecture approved |
-| WP2 | Dataset & Feature Compatibility | Fateh (lead), MCYT, Lapirouz | WP1 | Schema verified |
-| WP3 | ML Research & Experiments | Fateh | WP2 | Model meets targets |
-| WP4 | IoT Testbed & Topology | Lapirouz | WP1 | Testbed operational |
-| WP5 | Backend Skeleton & API | MCYT | WP1 | API contracts defined |
-| WP6 | SOC Dashboard | Okba | WP5 | Dashboard skeleton live |
-| WP7 | Integration | Fateh, MCYT, Okba | WP3, WP4, WP5, WP6 | End-to-end flow works |
-| WP8 | Evaluation | Fateh | WP7 | Benchmark + live eval complete |
-| WP9 | Final Report & Demo | Akhina (docs), Fateh (technical) | WP8 | Report submitted, demo ready |
+| WP | Name | Owner | Dependencies | Current status | Acceptance gate |
+|----|------|-------|--------------|----------------|-----------------|
+| WP1 | Foundation & Design | Fateh | None | Docs and contracts present; team approval and Git baseline not verified | Architecture approved |
+| WP2 | Dataset & Feature Compatibility | Fateh (lead), MCYT, Lapirouz | WP1 | Offline schema audited; one mirrored reference pair reproduced; live candidate has known semantic differences and is not approved | Compatibility demonstrated or limitations formally accepted |
+| WP3 | ML Research & Experiments | Fateh | WP2 | Frozen bundles load and predict in the validated Python 3.14.7 compatibility environment; original SciPy/joblib versions remain undocumented; 8-class macro-F1 is below target | Model meets targets or limitation formally accepted |
+| WP4 | IoT Testbed & Topology | Lapirouz | WP1 | Isolated scaffold and unit tests present; Docker engine, Mosquitto, and TShark operational validation pending | Testbed capture and extraction validated |
+| WP5 | Backend Skeleton & API | MCYT | WP1 | SQLite and PostgreSQL 18.1 integration pass; Compose Linux backend with PostgreSQL 16.16 passes migration, health, real-model API, app/database restart persistence, concurrent grouping, and failure-path checks; live gate remains enforced | Passed for backend/database deployment; broader WP7 testbed integration remains pending |
+| WP6 | SOC Dashboard | Okba | WP5 | All nine views render against the PostgreSQL 16 Compose backend in replay mode; a real DDoS prediction and alert were displayed; frontend suite 65 passed. Live WebSocket event delivery and testbed data remain unverified; see [dashboard integration validation](../frontend/backend-integration-validation.md) | Replay-mode REST prediction/alert workflow verified; real-time and testbed integration remain open |
+| WP7 | Integration | Fateh, MCYT, Okba | WP3, WP4, WP5, WP6 | Pending | End-to-end flow works |
+| WP8 | Evaluation | Fateh | WP7 | Pending operational evaluation | Benchmark and live evaluation complete |
+| WP9 | Final Report & Demo | Akhina (docs), Fateh (technical) | WP8 | Pending | Report submitted, demo ready |
 
 ## WP1 — Foundation & Design
 
@@ -38,19 +38,19 @@ This document defines the work packages (WP) for the IoT AI IDS project, their d
 
 **Owner:** Fateh (accountable), with MCYT and Lapirouz as collaborators  
 **Dependencies:** WP1  
-**Gate:** Feature schema verified and documented.
+**Gate:** Offline schema and live feature semantics verified, or incompatibility is explicitly accepted with live inference disabled.
 
 ### Deliverables
-- CICIoT2023 dataset audit report
-- Flow extraction output schema documentation
+- CICIoT2023 dataset audit report (available)
+- Reference and candidate feature-extraction compatibility report (available; provenance and live parity gates remain open)
 - Schema mapping/transformation layer (if needed)
 - Updated schema contract in `docs/architecture/contracts.md`
 
 ### Acceptance Criteria
-- Dataset schema documented (columns, types, units).
-- Flow extraction output schema documented.
-- Compatibility gaps identified and resolution plan defined.
-- Schema contract finalized.
+- Offline dataset schema documented (39 columns).
+- Candidate output shape documented, with semantic mismatches identified.
+- Official supplementary-source provenance or an authoritative sample still required.
+- No live input is sent to the frozen model before the compatibility gate passes.
 
 ### Collaborators
 - **MCYT:** Backend data engineering perspective, PostgreSQL schema design.
@@ -90,9 +90,9 @@ This document defines the work packages (WP) for the IoT AI IDS project, their d
 - Flow extraction pipeline integration
 
 ### Acceptance Criteria
-- Testbed generates both benign and malicious traffic.
+- Testbed generates repeatable benign traffic and any explicitly authorized, isolated scenarios.
 - Packet capture produces usable PCAP files.
-- Flow extraction produces feature vectors compatible with schema contract.
+- Feature extraction produces vectors compatible with the model contract before inference is enabled.
 
 ## WP5 — Backend Skeleton & API
 
@@ -113,6 +113,8 @@ This document defines the work packages (WP) for the IoT AI IDS project, their d
 - PostgreSQL stores and retrieves alerts.
 - Docker Compose starts all services.
 - API contracts match `docs/architecture/contracts.md`.
+- Mock-based cascade tests pass; these do not count as evidence that the frozen classifiers load or infer correctly.
+- Live prediction routes remain blocked until feature compatibility is explicitly approved.
 
 ## WP6 — SOC Dashboard
 

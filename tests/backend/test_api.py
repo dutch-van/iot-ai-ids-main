@@ -163,6 +163,22 @@ def test_predict_batch_and_size_limit(client: TestClient) -> None:
     assert too_big.status_code == 413
 
 
+def test_live_inference_requires_compatibility_approval(client: TestClient) -> None:
+    client.app.state.settings.data_source = "live"
+
+    health = client.get("/health")
+    model_component = next(c for c in health.json()["components"] if c["name"] == "Detection model")
+    assert model_component["status"] == "blocked"
+
+    blocked = client.post("/predict", json=_flow_payload("live-blocked", 120.0, 240.0))
+    assert blocked.status_code == 503
+    assert "feature compatibility" in blocked.json()["detail"]
+
+    client.app.state.settings.live_feature_compatibility_approved = True
+    allowed = client.post("/predict", json=_flow_payload("live-approved", 120.0, 240.0))
+    assert allowed.status_code == 200
+
+
 def test_websocket_live_stream_hello_and_prediction(client: TestClient) -> None:
     with client.websocket_connect("/ws/live") as socket:
         hello = socket.receive_json()

@@ -7,8 +7,7 @@ AI-driven network intrusion detection and monitoring platform for IoT environmen
 This project develops an intelligent intrusion detection system (IDS) specifically designed for IoT networks. The system combines machine learning with network monitoring to detect and alert on suspicious activities in IoT environments.
 
 **Repository:** Private (academic semestral project)  
-**Status:** In development  
-**Tech Stack:** Proposed, pending validation
+**Delivery status:** Validated replay-mode prototype for the tested backend, PostgreSQL persistence, alert, and dashboard workflows. Independent benchmark certification remains open; live-feature compatibility is not approved; live WebSocket delivery and TShark/Mosquitto testbed operation are not validated.
 
 ## Architecture
 
@@ -22,17 +21,15 @@ The system consists of several components:
 
 For detailed architecture documentation, see [docs/architecture/overview.md](docs/architecture/overview.md) and [docs/architecture/contracts.md](docs/architecture/contracts.md).
 
-## Tech Stack (Proposed)
-
-*Note: Technology selections are proposed pending validation through initial experiments and team review.*
+## Tech Stack
 
 - **Programming Language:** Python 3.x
-- **ML Framework:** scikit-learn, XGBoost, PyTorch (pending validation)
-- **Backend:** FastAPI (pending validation)
-- **Database:** PostgreSQL (pending validation)
-- **Dashboard:** Streamlit with Plotly (pending validation)
-- **MQTT Broker:** Eclipse Mosquitto (pending validation)
-- **Containerization:** Docker Compose (pending validation)
+- **ML Framework:** scikit-learn 1.10.0 for the selected frozen bundles
+- **Backend:** FastAPI; replay-mode API and persistence workflows validated
+- **Database:** PostgreSQL 16.16 in the validated Compose deployment
+- **Dashboard:** Streamlit with Plotly; replay-mode REST integration validated
+- **MQTT Broker:** Eclipse Mosquitto testbed scaffold; operational validation pending
+- **Containerization:** Docker Compose PostgreSQL/backend deployment validated; testbed services remain pending
 - **Testing:** pytest
 
 See [docs/project/decision-log.md](docs/project/decision-log.md) for detailed decision rationale and status.
@@ -51,11 +48,17 @@ See [docs/project/decision-log.md](docs/project/decision-log.md) for detailed de
 
 ## Dataset
 
-**Primary Dataset:** CICIoT2023 (pending schema audit)
+**Primary Dataset:** CICIoT2023 CSV feature files. The audited snapshot contains 309 files with a consistent 39-feature schema; the local working copy has the dataset restored under `data/raw/`, while a clean checkout must obtain it separately. See [the dataset profile](docs/data/dataset_profile.md).
 
-- IoT-specific dataset with labeled attack traffic
-- Covers multiple attack categories relevant to IoT environments
-- **Caveat:** Feature schema must be audited before implementation. No assumed compatibility with CICFlowMeter output.
+The offline pipeline derives labels from class-folder names, splits by source CSV, and trains on fixed-size packet-window features. These records are not automatically compatible with live flow features. The live extractor is a candidate only; see the [compatibility report](docs/data/live-feature-compatibility.md) before using its output.
+
+## Model references
+
+AdaBoost, Gradient Boosting, and MLP are included as candidate model families after reviewing [Intrusion Detection in CICIoT2023 Using ML and DL Approach](https://github.com/syedissambukhari/Intrusion-detection-in-CICIoT2023-Using-ML-and-DL-Approach). This project retrains its own estimators against the audited schema and leakage-aware splits. It does not use the upstream notebooks, serialized models, or reported metrics.
+
+## Isolated testbed
+
+An isolated Mosquitto testbed scaffold and bounded synthetic traffic scenarios are available under `deployment/testbed/`. Broker startup, real packet capture, and operational end-to-end validation remain pending. See the [testbed guide](deployment/testbed/README.md).
 
 ## Safe Authorized Lab-Only Use
 
@@ -79,6 +82,8 @@ iot-ai-ids/
 │   ├── architecture/
 │   │   ├── overview.md
 │   │   └── contracts.md
+│   ├── data/
+│   ├── ml/
 │   ├── project/
 │   │   ├── README.md
 │   │   ├── decision-log.md
@@ -86,49 +91,73 @@ iot-ai-ids/
 │   ├── research/
 │   └── team/
 │       └── roles-and-ownership.md
+├── scripts/
+│   ├── audit_ciciot2023.py
+│   ├── extract_live_features.py
+│   ├── capture_testbed.sh
+│   └── train_model.py
+├── src/
+│   ├── data_engineering/    # Dataset ingestion and candidate PCAP extraction
+│   └── ml/                  # CICIoT2023 training, evaluation and export
+├── deployment/
+│   └── testbed/             # Isolated broker and synthetic traffic scaffold
+├── models/
+│   ├── README.md
+│   └── baseline-manifest.json
+├── tests/
+│   ├── testbed/
+│   └── ml/                  # ML pipeline tests
+├── requirements-ml.txt
 ├── .env.example
 ├── .gitignore
 ├── CONTRIBUTING.md
 └── README.md
 ```
 
-## Getting Started
+## Getting Started — Replay-mode prototype
 
 ### Prerequisites
 
-- Python 3.x
-- Docker and Docker Compose
-- Git
+- Docker Desktop with the Linux engine and Docker Compose
+- Python 3.14 for the dashboard environment
 
 ### Setup
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/zor4n6/iot-ai-ids.git
-   cd iot-ai-ids
-   ```
+1. Extract the delivery package and enter its project directory.
 
-2. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. Install dependencies (pending implementation):
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Configure environment variables:
+2. Create a local environment file and replace the two credential placeholders:
    ```bash
    cp .env.example .env
-   # Edit .env with your configuration
+   ```
+   In PowerShell, use `Copy-Item .env.example .env`. Keep `DATA_SOURCE=replay`
+   and `LIVE_FEATURE_COMPATIBILITY_APPROVED=false`. Never distribute or commit
+   the resulting `.env`.
+
+3. Start PostgreSQL and the backend:
+   ```bash
+   docker compose -f deployment/docker-compose.yml up -d --build
+   ```
+   Confirm `http://127.0.0.1:8000/health` reports `data_source: replay` and
+   healthy database/model components.
+
+4. In another terminal, install and start the dashboard:
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\python.exe -m pip install -r src/frontend/requirements.txt
+   .venv\Scripts\python.exe -m streamlit run src/frontend/app.py
+   ```
+   Open http://localhost:8501. The dashboard connects to the backend at
+   `http://127.0.0.1:8000` by default; configure `IDS_API_URL` to change it.
+
+5. Stop the backend when finished:
+   ```bash
+   docker compose -f deployment/docker-compose.yml down
    ```
 
-5. Start services with Docker Compose (pending implementation):
-   ```bash
-   docker-compose up
-   ```
+The package does not include the 8.9 GB raw dataset. Provide a locally obtained,
+valid 39-feature replay record to exercise `/predict`; do not interpret replay
+inputs as live traffic. See the [replay-mode delivery guide](docs/project/replay-mode-prototype-delivery.md)
+for the package contents, validation evidence, and limitations.
 
 ## Development Workflow
 
@@ -146,7 +175,15 @@ iot-ai-ids/
 ## Documentation
 
 - [Architecture Overview](docs/architecture/overview.md)
+- [CICIoT2023 Dataset Profile](docs/data/dataset_profile.md)
+- [ML Training Guide](docs/ml/training-guide.md)
+- [Model Artifact Notes](models/README.md)
+- [Evaluation Plan](docs/research/evaluation-plan.md)
+- [Live Feature Compatibility](docs/data/live-feature-compatibility.md)
+- [Isolated Testbed Guide](deployment/testbed/README.md)
+- [WP2/WP4 Implementation Notes](docs/project/wp2-wp4-implementation-notes.md)
 - [API Contracts](docs/architecture/contracts.md)
+- [PostgreSQL Deployment and Validation](docs/backend/postgresql-deployment.md)
 - [Decision Log](docs/project/decision-log.md)
 - [Work Packages](docs/project/work-packages.md)
 - [Team Roles](docs/team/roles-and-ownership.md)

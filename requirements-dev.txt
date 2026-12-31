@@ -1,0 +1,6 @@
+-r requirements-ml.txt
+-r src/frontend/requirements.txt
+-r deployment/testbed/requirements.txt
+pytest>=8,<10
+httpx2>=2,<3
+ruff>=0.12

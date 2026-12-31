@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ..config import Settings
 from ..dependencies import get_app_settings, get_db_session, get_inference_service
 from ..schemas.common import ComponentStatus, HealthResponse
-from ..services import InferenceService
+from ..services import InferenceProvider
 
 router = APIRouter(tags=["health"])
 
@@ -22,7 +22,7 @@ def get_health(
     request: Request,
     settings: Annotated[Settings, Depends(get_app_settings)],
     session: Annotated[Session, Depends(get_db_session)],
-    inference: Annotated[InferenceService, Depends(get_inference_service)],
+    inference: Annotated[InferenceProvider, Depends(get_inference_service)],
 ) -> HealthResponse:
     """Report backend status, active data source, database connectivity, and model readiness."""
     db_status = "ok"
@@ -33,12 +33,16 @@ def get_health(
         db_status = "error"
         db_detail = f"Database check failed: {type(exc).__name__}"
 
-    model_status = "ok" if inference.is_ready else "not_configured"
-    model_detail = (
-        f"Loaded {inference.model_version} (schema {inference.feature_schema_version})"
-        if inference.is_ready
-        else (inference.load_error or "No model artifact loaded")
-    )
+    live_gate_closed = settings.data_source == "live" and not settings.live_feature_compatibility_approved
+    if inference.is_ready and live_gate_closed:
+        model_status = "blocked"
+        model_detail = "Live prediction is disabled until feature compatibility is approved."
+    elif inference.is_ready:
+        model_status = "ok"
+        model_detail = f"Loaded {inference.model_version} (schema {inference.feature_schema_version})"
+    else:
+        model_status = "not_configured"
+        model_detail = inference.load_error or "No model artifact loaded"
 
     overall = "ok" if db_status == "ok" else "degraded"
     started_at: datetime = request.app.state.started_at

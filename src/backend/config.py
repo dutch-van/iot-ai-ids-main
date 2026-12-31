@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     # Defaults to local SQLite when DATABASE_URL is not provided
     database_url: str = "sqlite:///./iot_ids_local.db"
     model_path: str = "models/artifacts"
+    binary_model_path: str | None = None
     data_source: Literal["live", "replay"] = "live"
+    live_feature_compatibility_approved: bool = False
 
     # Bearer token required for alert status mutations
     operator_token: str = Field(default="lab-operator", alias="IDS_OPERATOR_TOKEN")
@@ -41,6 +43,12 @@ class Settings(BaseSettings):
     @property
     def model_dir(self) -> Path:
         return Path(self.model_path)
+
+    @property
+    def binary_model_dir(self) -> Path | None:
+        if self.binary_model_path is None or not self.binary_model_path.strip():
+            return None
+        return Path(self.binary_model_path)
 
     @property
     def parsed_cors_origins(self) -> list[str]:

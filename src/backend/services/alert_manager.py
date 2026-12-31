@@ -5,10 +5,15 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from ..database.models import AlertHistoryRecord, AlertRecord, FlowRecord, PredictionRecord
+from ..database.models import (
+    AlertHistoryRecord,
+    AlertRecord,
+    FlowRecord,
+    PredictionRecord,
+)
 from ..logging_config import get_logger
 from ..schemas.alert import (
     AlertDetailResponse,
@@ -156,9 +161,28 @@ class AlertManager:
         src_device = flow.source_metadata.get("device_id")
         src_ip = flow.source_metadata.get("ip")
 
+        if session.get_bind().dialect.name == "postgresql":
+            family = prediction.predicted_class.casefold()
+            lock_keys = [
+                f"{len(family)}:{family}:{identity_type}:{identity}"
+                for identity_type, identity in (("device", src_device), ("ip", src_ip))
+                if identity
+            ]
+            # Serialize alert lookup and occurrence-count updates for overlapping source identities.
+            for lock_key in sorted(lock_keys):
+                session.execute(
+                    text(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(:lock_key, 0))"
+                    ),
+                    {"lock_key": lock_key},
+                )
+
         candidates = session.scalars(
             select(AlertRecord)
-            .join(PredictionRecord, AlertRecord.prediction_id == PredictionRecord.prediction_id)
+            .join(
+                PredictionRecord,
+                AlertRecord.prediction_id == PredictionRecord.prediction_id,
+            )
             .join(FlowRecord, PredictionRecord.flow_id == FlowRecord.flow_id)
             .where(
                 AlertRecord.attack_family == prediction.predicted_class,
@@ -176,7 +200,9 @@ class AlertManager:
             if same_source:
                 candidate.occurrence_count += 1
                 candidate.updated_at = now
-                new_severity = determine_severity(prediction.predicted_class, prediction.confidence, flow.packets)
+                new_severity = determine_severity(
+                    prediction.predicted_class, prediction.confidence, flow.packets
+                )
                 if SEVERITY_RANK[new_severity] > SEVERITY_RANK[candidate.severity]:
                     candidate.severity = new_severity
                 session.flush()
@@ -191,7 +217,9 @@ class AlertManager:
                 )
                 return candidate, False
 
-        severity = determine_severity(prediction.predicted_class, prediction.confidence, flow.packets)
+        severity = determine_severity(
+            prediction.predicted_class, prediction.confidence, flow.packets
+        )
         alert_id = f"alert-{uuid.uuid4().hex[:12]}"
         source_label = src_device or src_ip or "unknown source"
         alert = AlertRecord(
