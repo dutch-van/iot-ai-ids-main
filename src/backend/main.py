@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -14,12 +15,18 @@ from .config import Settings, get_settings
 from .database import create_db_engine, create_session_factory, init_db
 from .database.models import ModelVersionRecord
 from .logging_config import configure_logging, get_logger
-from .services import AlertManager, EventHub, InferenceService
+from .services import (
+    AlertManager,
+    EventHub,
+    HierarchicalInferenceService,
+    InferenceProvider,
+    InferenceService,
+)
 
 logger = get_logger("main")
 
 
-def _register_model_version(session_factory, inference: InferenceService) -> None:
+def _register_model_version(session_factory, inference: InferenceProvider) -> None:
     if not inference.is_ready:
         return
     with session_factory() as session:
@@ -46,13 +53,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     engine = create_db_engine(cfg.database_url)
     session_factory = create_session_factory(engine)
-    inference_service = InferenceService(cfg.model_dir)
+    family_model = InferenceService(cfg.model_dir)
+    binary_model_dir = cfg.binary_model_dir
+    inference_service: InferenceProvider = (
+        HierarchicalInferenceService(InferenceService(binary_model_dir), family_model)
+        if binary_model_dir is not None
+        else family_model
+    )
     alert_manager = AlertManager(dedup_window_seconds=cfg.alert_dedup_window_seconds)
     event_hub = EventHub(max_queue_size=cfg.max_ws_queue_size)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        init_db(engine)
+        if engine.dialect.name == "sqlite":
+            init_db(engine)
         inference_service.load()
         _register_model_version(session_factory, inference_service)
         app.state.started_at = datetime.now(UTC)
@@ -97,6 +111,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled server exception", extra={"context": {"type": type(exc).__name__}})
         return JSONResponse(status_code=500, content={"detail": "Internal server error."})
+
+    @app.exception_handler(RequestValidationError)
+    async def request_validation_exception_handler(
+        _: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        errors = [
+            {"type": error["type"], "loc": list(error["loc"]), "msg": error["msg"]}
+            for error in exc.errors()
+        ]
+        logger.warning(
+            "Request payload validation failed",
+            extra={"context": {"error_count": len(errors)}},
+        )
+        return JSONResponse(status_code=422, content={"detail": errors})
 
     app.include_router(health.router)
     app.include_router(models.router)

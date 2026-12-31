@@ -19,12 +19,16 @@ from ..dependencies import (
     get_inference_service,
 )
 from ..schemas.flow import FlowRecordInput
-from ..schemas.prediction import BatchPredictionRequest, BatchPredictionResponse, PredictionResponse
+from ..schemas.prediction import (
+    BatchPredictionRequest,
+    BatchPredictionResponse,
+    PredictionResponse,
+)
 from ..services import (
     AlertManager,
     EventHub,
     InferenceError,
-    InferenceService,
+    InferenceProvider,
     ModelNotReadyError,
     SchemaMismatchError,
     build_event,
@@ -33,10 +37,18 @@ from ..services import (
 router = APIRouter(tags=["prediction"])
 
 
+def _require_approved_feature_source(settings: Settings) -> None:
+    if settings.data_source == "live" and not settings.live_feature_compatibility_approved:
+        raise HTTPException(
+            status_code=503,
+            detail="Live inference is disabled until feature compatibility is approved.",
+        )
+
+
 def _run_and_persist_single(
     flow_input: FlowRecordInput,
     session: Session,
-    inference: InferenceService,
+    inference: InferenceProvider,
     alert_manager: AlertManager,
     hub: EventHub,
 ) -> PredictionResponse:
@@ -117,12 +129,14 @@ def _run_and_persist_single(
 @router.post("/predict", response_model=PredictionResponse)
 def predict_single(
     flow: FlowRecordInput,
+    settings: Annotated[Settings, Depends(get_app_settings)],
     session: Annotated[Session, Depends(get_db_session)],
-    inference: Annotated[InferenceService, Depends(get_inference_service)],
+    inference: Annotated[InferenceProvider, Depends(get_inference_service)],
     alert_manager: Annotated[AlertManager, Depends(get_alert_manager)],
     hub: Annotated[EventHub, Depends(get_event_hub)],
 ) -> PredictionResponse:
     """Validate and classify a single network flow record."""
+    _require_approved_feature_source(settings)
     return _run_and_persist_single(flow, session, inference, alert_manager, hub)
 
 
@@ -131,11 +145,12 @@ def predict_batch(
     payload: BatchPredictionRequest,
     settings: Annotated[Settings, Depends(get_app_settings)],
     session: Annotated[Session, Depends(get_db_session)],
-    inference: Annotated[InferenceService, Depends(get_inference_service)],
+    inference: Annotated[InferenceProvider, Depends(get_inference_service)],
     alert_manager: Annotated[AlertManager, Depends(get_alert_manager)],
     hub: Annotated[EventHub, Depends(get_event_hub)],
 ) -> BatchPredictionResponse:
     """Validate and classify a batch of network flow records."""
+    _require_approved_feature_source(settings)
     if len(payload.flows) > settings.max_batch_size:
         raise HTTPException(
             status_code=413,

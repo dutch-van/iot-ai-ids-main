@@ -1,101 +1,54 @@
 # Architecture Contracts
 
-This document defines the key contracts (interfaces) that components in the IoT AI IDS system must adhere to. These contracts ensure that independently developed components can integrate correctly.
+This document records the implemented offline feature and API contracts, and distinguishes them from the still-unverified live feature contract.
 
-> **Important:** The exact dataset feature schema must be verified before implementation begins. All contracts below are preliminary and subject to validation against the actual CICIoT2023 dataset schema and live flow extraction output.
+## 1. CICIoT2023 Feature Schema
 
-## 1. Schema Contract
+The offline benchmark uses the 39 ordered numeric features defined in [`src/ml/schema.py`](../../src/ml/schema.py), schema version `1.0`. The audited CSVs have no label column; the training pipeline derives labels from the parent folder. Rows represent fixed-size packet-window statistics.
 
-### Purpose
-Defines the expected feature schema for model input.
+The training pipeline requires the exact feature columns, converts values to numeric, drops rows with non-finite values, and fits `StandardScaler` on training rows only. It splits by source CSV and samples in bounded chunks. See the [dataset profile](../data/dataset_profile.md) and [ML training guide](../ml/training-guide.md).
 
-### Requirements
-* The schema contract specifies the exact list of feature names, their data types, units, and acceptable value ranges.
-* Both the training pipeline (CICIoT2023 CSV) and the live inference pipeline (flow extraction output) must produce feature vectors conforming to this schema.
-* Feature ordering must be deterministic and consistent.
-* Missing features must be handled by an explicit imputation strategy defined in the contract.
-* Extra features not in the schema must be rejected or logged.
+## 2. Live Feature Compatibility
 
-### Status
-DRAFT — Pending dataset schema audit. The CICIoT2023 dataset column names, types, and semantics must be documented before this contract can be finalized.
+The TShark-backed candidate extractor uses the same feature names, but that does not establish semantic compatibility. The [compatibility report](../data/live-feature-compatibility.md) records a reference reproduction against a pinned public mirror and identifies material differences in windowing and feature calculations.
 
-### Verification Steps
-1. Obtain the CICIoT2023 dataset and inspect its CSV header and data types.
-2. Run the flow extraction tool (e.g., CICFlowMeter) on sample captures from the IoT testbed.
-3. Compare the output columns against the dataset schema.
-4. Document any mismatches, naming differences, or semantic incompatibilities.
-5. Define a mapping or transformation layer if needed.
-6. Update this contract with the verified schema.
+**Status:** Offline schema audited; candidate live features are not approved for frozen-model inference. Do not submit candidate output to `/predict` until source provenance and feature semantics pass the documented acceptance gate.
 
-## 2. Model Artifact Contract
+## 3. Backend Model Artifact Contract
 
-### Purpose
-Defines the format and metadata for trained model artifacts.
+The trainer exports the six files required by the backend:
 
-### Requirements
-* Each model artifact must include:
-  + Model file (format TBD: .pkl, .joblib, .h5, or ONNX)
-  + Metadata file (JSON) containing:
-    - Model type (binary, 8-class, 34-class)
-    - Training date and dataset version
-    - Feature schema version
-    - Preprocessing pipeline parameters (scaler, encoder)
-    - Evaluation metrics (accuracy, precision, recall, F1)
-    - Model author
-* Model artifacts must NOT be stored in Git. They are stored in a designated artifact store or shared drive.
-* The inference service must validate the artifact metadata before loading.
+- `classifier.joblib`
+- `preprocessor.joblib`
+- `label_mapping.json`
+- `feature_schema.json`
+- `threshold_config.json`
+- `model_metadata.json`
 
-### Status
-Proposed. Final format to be decided after ML research phase.
+It also writes `evaluation.json`. The local family and binary bundles are identified by [`models/baseline-manifest.json`](../../models/baseline-manifest.json); model binaries are excluded from version control. With only `MODEL_PATH` configured, the backend retains single-bundle behavior. Setting `BINARY_MODEL_PATH` selects hierarchical inference: the binary bundle must declare task `binary`, the `MODEL_PATH` bundle must declare task `family`, and the family bundle runs only for attacks. Both bundles must load and match on ordered feature names, schema version, and dataset version.
 
-## 3. Prediction API Contract
+**Status:** Hierarchical orchestration is implemented and mock-tested. Both frozen bundles now load through the production loader under CPython 3.14.7, NumPy 2.6.0, pandas 3.1.2, scikit-learn 1.10.0, SciPy 1.18.1, and joblib 1.6.0; representative offline samples produced binary and family predictions. The model metadata does not record the original SciPy/joblib versions, so this is verified compatibility, not proof of the complete original serialization environment. If the family model predicts benign after the binary model predicts attack, the result remains an attack with class `Attack (family unresolved)`. When both stages return probabilities, final class probabilities are composed from the binary benign/attack probability and the family-stage distribution; confidence is the composed score for the selected class. Without probabilities from either stage, confidence is the lower stage confidence. See the [runtime validation report](../ml/model-runtime-validation.md) for sample outputs and remaining scope limits.
 
-### Purpose
-Defines the REST API interface between the flow extraction pipeline and the inference service.
+## 4. Prediction API Contract
 
-### Endpoint
-POST /api/v1/predict
+The implemented routes are:
 
-### Request Body
-flow_id, timestamp (ISO 8601), source_ip, dest_ip, features (key-value pairs of feature names and float values)
+- `POST /predict` — one flow record.
+- `POST /predict/batch` — a bounded batch of flow records.
+- `GET /model/info` — active bundle metadata and benchmark summary.
 
-### Response Body
-flow_id, prediction (benign/malicious), class (DDoS/PortScan/BruteForce/...), confidence (float), model_version, timestamp
+`FlowRecordInput` contains `schema_version`, `flow_id`, `timestamp`, `protocol`, `source`, `destination`, `packets`, `bytes`, and a `features` mapping. Feature values must be finite. Inference checks the schema version and required feature names before applying the bundle's preprocessor and classifier. The response includes `predicted_class`, `is_attack`, `confidence`, optional `probabilities`, `model_version`, and `inference_latency_ms`, plus flow and alert metadata.
 
-### Status
-Proposed. Exact field names and types depend on the schema contract verification.
+**Status:** Hierarchical inference is enabled when `BINARY_MODEL_PATH` is set; Compose defaults it to the selected binary bundle, while direct application settings can still use single-bundle mode. Real-model API tests exercise normal application startup with offline benchmark rows and SQLite persistence. PostgreSQL 18.1 integration tests validate migrations, restart persistence, concurrent alert grouping, and rollback; the Compose Linux backend and PostgreSQL 16.16 deployment also passed migration, health, real-model replay, restart, concurrency, and failure-path checks. Non-finite request validation returns a sanitized `422` without echoing raw feature values. With `DATA_SOURCE=live`, prediction routes return `503` unless `LIVE_FEATURE_COMPATIBILITY_APPROVED=true`; keep that flag false until the compatibility gate passes. See the [real-model API tests](../../tests/backend/test_real_model_api.py), [PostgreSQL deployment report](../backend/postgresql-deployment.md), and [runtime validation report](../ml/model-runtime-validation.md).
 
-## 4. Alert Event Contract
+## 5. Alert and Live Event Contract
 
-### Purpose
-Defines the structure of alert events stored in PostgreSQL and displayed on the dashboard.
+Prediction results are persisted with the input flow. The alert manager applies the configured deduplication window and status transitions. Prediction and alert events are published to the live WebSocket hub. See the schemas in `src/backend/schemas/` and the endpoint tests in `tests/backend/`.
 
-### Alert Event Schema
-| Field | Type | Description |
-| --- | --- | --- |
-| alert_id | UUID | Unique identifier |
-| flow_id | string | Reference to the flow that triggered the alert |
-| timestamp | datetime | When the alert was generated |
-| source_ip | string | Source of the traffic |
-| dest_ip | string | Destination of the traffic |
-| attack_class | string | Predicted attack category |
-| confidence | float | Model confidence score |
-| severity | string | low / medium / high / critical |
-| status | string | new / acknowledged / resolved / false_positive |
-| model_version | string | Which model produced this prediction |
+## 6. Open Integration Gates
 
-### Status
-Proposed. Subject to review by backend and frontend owners.
-
-## Cross-Contract Dependencies
-* The Schema Contract is the foundation. It must be verified first.
-* The Model Artifact Contract depends on the Schema Contract (feature list).
-* The Prediction API Contract depends on both the Schema Contract and Model Artifact Contract.
-* The Alert Event Contract depends on the Prediction API Contract.
-
-## Action Items
-1. Audit CICIoT2023 dataset schema (Owner: MCYT)
-2. Run flow extraction on testbed captures (Owner: Lapirouz)
-3. Compare schemas and document gaps (Owner: Fateh)
-4. Finalize Schema Contract (Owner: Fateh, with MCYT and Lapirouz input)
-5. Update all dependent contracts (All owners)
+1. Establish verified CICIoT2023 supplementary-source provenance and resolve the live candidate's semantic differences, or keep live inference disabled.
+2. Run the isolated testbed with Docker, Mosquitto, and TShark; capture representative traffic and validate extraction.
+3. Recover original SciPy/joblib provenance if an exact training-environment reproduction is required; the compatible runtime currently validated is pinned in `requirements-model-runtime.txt`.
+4. Run broader real-model evaluation on held-out data; database deployment validation does not establish full benchmark behavior.
+5. Reconcile the final API contract with dashboard behavior and verify database-backed end-to-end flows.

@@ -27,13 +27,16 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iot_ids_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-iot_ids}
       MODEL_PATH: ${MODEL_PATH:-/app/models/artifacts}
+      BINARY_MODEL_PATH: ${BINARY_MODEL_PATH:-/app/models/experiments/binary-rf-family-split}
       DATA_SOURCE: ${DATA_SOURCE:-live}
+      LIVE_FEATURE_COMPATIBILITY_APPROVED: ${LIVE_FEATURE_COMPATIBILITY_APPROVED:-false}
       IDS_OPERATOR_TOKEN: ${IDS_OPERATOR_TOKEN:?Set IDS_OPERATOR_TOKEN in .env}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
-      - "8000:8000"
+      - "${BACKEND_HOST_PORT:-8000}:8000"
     volumes:
       - ../models/artifacts:/app/models/artifacts:ro
+      - ../models/experiments/binary-rf-family-split:/app/models/experiments/binary-rf-family-split:ro
     networks:
       - ids_net
 

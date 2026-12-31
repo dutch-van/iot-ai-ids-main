@@ -14,15 +14,17 @@ CICIoT2023 Dataset (CSV) -> Data Preprocessing -> Feature Engineering -> Model T
 
 The live network path processes real-time network traffic from the IoT testbed.
 
-IoT Devices / Sensors -> MQTT Broker (Mosquitto) -> Packet Capture (tcpdump/tshark) -> Flow Extraction (CICFlowMeter or equivalent) -> Schema Validation -> Model Inference -> FastAPI Backend -> Alert Management / PostgreSQL -> SOC Dashboard (Streamlit/Plotly)
+IoT Devices / Sensors -> Isolated MQTT Testbed -> Packet Capture -> Candidate TShark Feature Extraction -> Compatibility Gate -> Model Inference -> FastAPI Backend -> Alert Management / PostgreSQL -> SOC Dashboard (Streamlit/Plotly)
+
+The candidate extractor is not approved for frozen-model inference. The Docker-backed testbed and real packet-capture path have not been operationally validated in the current environment.
 
 ## Architecture Components
 
 ### IoT Devices and MQTT Layer
 IoT devices publish telemetry and traffic data via MQTT to a Mosquitto broker. This layer is managed by the IoT and Network Engineer (Lapirouz).
 
-### Packet Capture and Flow Extraction
-Network traffic is captured at the packet level and converted into flow-level features using a flow extraction tool.
+### Packet Capture and Feature Extraction
+Network traffic is captured at the packet level. The current TShark-backed candidate emits bidirectional conversation windows, while the benchmark contains CICIoT2023 fixed-size packet-window rows. The feature names overlap, but source inspection identified semantic mismatches; the candidate is diagnostic-only until compatibility is established.
 
 ### Schema Validation Layer
 Before features reach the model, a validation layer ensures that the incoming feature vectors match the schema expected by the trained model.
@@ -45,4 +47,6 @@ WARNING: MQTT messages are NOT equivalent to flow feature vectors.
 
 MQTT payloads contain application-layer telemetry (sensor readings, device status). Flow feature vectors contain network-layer statistics derived from packet captures.
 
-Training and live feature schemas must be semantically compatible. The exact dataset feature schema must be audited before implementation begins. See docs/architecture/contracts.md for the schema contract specification.
+The offline CICIoT2023 schema is audited. Training and live feature semantics are not yet compatible or verified. Do not enable live inference until the feature-compatibility gate passes. See `docs/data/live-feature-compatibility.md` and `docs/architecture/contracts.md`.
+
+The backend enforces this gate: with `DATA_SOURCE=live`, prediction routes return `503` unless `LIVE_FEATURE_COMPATIBILITY_APPROVED=true`. Keep that setting false until compatibility is formally approved.

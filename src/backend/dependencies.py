@@ -10,7 +10,7 @@ from fastapi import Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from .config import Settings
-from .services import AlertManager, EventHub, InferenceService
+from .services import AlertManager, EventHub, InferenceProvider
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -30,7 +30,7 @@ def get_db_session(request: Request) -> Generator[Session, None, None]:
         session.close()
 
 
-def get_inference_service(request: Request) -> InferenceService:
+def get_inference_service(request: Request) -> InferenceProvider:
     """Return the shared inference service stored on app state."""
     return request.app.state.inference_service
 

@@ -47,3 +47,9 @@
 | `Backdoor_Malware` | 3,218 |
 | `Recon-PingSweep` | 2,262 |
 | `Uploading_Attack` | 1,252 |
+
+## Training schema and representation
+
+The CSV feature files contain 39 numeric features and no label column. The training pipeline derives labels from each file's parent folder and selects features in the canonical order defined in [`src/ml/schema.py`](../../src/ml/schema.py). It rejects missing or additional feature columns and drops rows with non-numeric, missing, or infinite values.
+
+These records are fixed-size packet-window statistics, not interchangeable with arbitrary bidirectional network flows. The training pipeline splits by source CSV, samples in bounded chunks, and fits `StandardScaler` on training rows only. See the [ML training guide](../ml/training-guide.md) for the full policy and commands.

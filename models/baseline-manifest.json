@@ -1,0 +1,222 @@
+{
+  "baseline_id": "ciciot2023-random-forest-2026-12-29",
+  "frozen_at_utc": "2026-12-29T14:09:22Z",
+  "owner": "Fateh",
+  "dataset": {
+    "name": "CICIoT2023",
+    "version": "ciciot2023-raw",
+    "feature_schema_version": "1.0",
+    "feature_count": 39,
+    "representation": "CICIoT2023 fixed-size packet-window feature rows",
+    "feature_schema_representation": "CICIoT2023 fixed-size packet-window CSV features",
+    "feature_schema_file": "models/artifacts/feature_schema.json"
+  },
+  "selected_artifacts": {
+    "family_backend_default": {
+      "path": "models/artifacts",
+      "model_version": "ciciot2023-family-random_forest-20261229T133247Z",
+      "task": "family",
+      "classification_type": "8-class",
+      "selection": "Frozen benchmark/default backend bundle; not validated for live traffic."
+    },
+    "binary": {
+      "path": "models/experiments/binary-rf-family-split",
+      "model_version": "ciciot2023-binary-random_forest-20261229T135654Z",
+      "task": "binary",
+      "classification_type": "binary",
+      "selection": "Selected binary benchmark bundle because its report records family-aware source-file holdout."
+    }
+  },
+  "retained_not_selected": [
+    {
+      "path": "models/experiments/binary-random-forest",
+      "model_version": "ciciot2023-binary-random_forest-20261229T134357Z",
+      "reason": "Retained for comparison. Its evaluation report does not include the family-level split summary needed to establish family-aware holdout coverage; its higher test score alone is not the selection criterion."
+    }
+  ],
+  "training_configuration": {
+    "estimator": "RandomForestClassifier",
+    "estimator_parameters": {
+      "n_estimators": 250,
+      "max_features": "sqrt",
+      "min_samples_leaf": 2,
+      "class_weight": "balanced_subsample",
+      "n_jobs": -1,
+      "random_state": 42
+    },
+    "preprocessor": "StandardScaler fitted on training partition only",
+    "seed": 42,
+    "max_rows_per_class_per_split": 25000,
+    "chunk_size": 50000,
+    "split_unit": "source_csv_file",
+    "selected_binary_split_grouping": "attack_family_then_binary_target",
+    "configuration_source": "src/ml/training.py and each bundle's evaluation.json"
+  },
+  "runtime_versions": {
+    "python": "3.14.7",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit_learn": "1.10.0"
+  },
+  "evaluation_snapshot": {
+    "source": "Selected bundles' local evaluation.json files; full reports remain in the local-only bundles.",
+    "family_backend_default": {
+      "class_order": [
+        "Benign",
+        "DDoS",
+        "DoS",
+        "Recon",
+        "Web-based",
+        "Brute Force",
+        "Spoofing",
+        "Mirai"
+      ],
+      "validation": {
+        "rows": 151252,
+        "class_coverage": 0.875,
+        "accuracy": 0.824591,
+        "balanced_accuracy": 0.811325,
+        "precision_macro": 0.675796,
+        "recall_macro": 0.70991,
+        "f1_macro": 0.668296,
+        "f1_weighted": 0.839784,
+        "class_support": [
+          25000,
+          25000,
+          25000,
+          25000,
+          1252,
+          0,
+          25000,
+          25000
+        ],
+        "confusion_matrix": [
+          [21340, 0, 0, 1258, 1171, 1038, 193, 0],
+          [0, 19829, 5156, 2, 0, 0, 0, 13],
+          [0, 2188, 22805, 1, 0, 0, 2, 4],
+          [4419, 0, 0, 15975, 1853, 2134, 619, 0],
+          [120, 0, 0, 139, 910, 49, 34, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0],
+          [1301, 1, 0, 3205, 1323, 287, 18883, 0],
+          [0, 0, 20, 0, 0, 0, 1, 24979]
+        ]
+      },
+      "test": {
+        "rows": 155859,
+        "class_coverage": 0.875,
+        "accuracy": 0.674437,
+        "balanced_accuracy": 0.633207,
+        "precision_macro": 0.618498,
+        "recall_macro": 0.554056,
+        "f1_macro": 0.55174,
+        "f1_weighted": 0.667591,
+        "class_support": [
+          25000,
+          25000,
+          25000,
+          25000,
+          5859,
+          0,
+          25000,
+          25000
+        ],
+        "confusion_matrix": [
+          [20342, 0, 0, 2251, 1077, 1068, 262, 0],
+          [0, 16578, 8403, 0, 0, 0, 0, 19],
+          [0, 1629, 23353, 4, 0, 0, 1, 13],
+          [8306, 0, 0, 12746, 1378, 1999, 571, 0],
+          [1265, 0, 0, 1530, 1743, 771, 550, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0],
+          [17210, 0, 0, 1445, 538, 422, 5385, 0],
+          [0, 3, 25, 0, 0, 0, 2, 24970]
+        ]
+      }
+    },
+    "binary": {
+      "class_order": [
+        "Benign",
+        "Attack"
+      ],
+      "validation": {
+        "rows": 50000,
+        "class_coverage": 1.0,
+        "accuracy": 0.98944,
+        "balanced_accuracy": 0.98944,
+        "precision_macro": 0.989634,
+        "recall_macro": 0.98944,
+        "f1_macro": 0.989439,
+        "f1_weighted": 0.989439,
+        "false_positive_rate": 0.0006,
+        "false_negative_rate": 0.02052,
+        "pr_auc_attack": 0.997929,
+        "class_support": [25000, 25000],
+        "confusion_matrix": [
+          [24985, 15],
+          [513, 24487]
+        ]
+      },
+      "test": {
+        "rows": 50000,
+        "class_coverage": 1.0,
+        "accuracy": 0.99016,
+        "balanced_accuracy": 0.99016,
+        "precision_macro": 0.990323,
+        "recall_macro": 0.99016,
+        "f1_macro": 0.990159,
+        "f1_weighted": 0.990159,
+        "false_positive_rate": 0.00072,
+        "false_negative_rate": 0.01896,
+        "pr_auc_attack": 0.996614,
+        "class_support": [25000, 25000],
+        "confusion_matrix": [
+          [24982, 18],
+          [474, 24526]
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Brute Force has one source CSV in the audited snapshot and is training-only. Its support in the selected family model's independent test split is zero; it has no independent test result.",
+    "The selected family-aware binary evaluation also has no Brute Force source file in validation or test.",
+    "Live feature compatibility is not verified. Benchmark rows are fixed-size CICIoT2023 packet-window features, not confirmed live flow-extractor features.",
+    "The inherited Python 3.13.5/scikit-learn 1.8.0 environment cannot load these estimators. Both selected bundles load and predict representative offline rows with Python 3.14.7, NumPy 2.6.0, pandas 3.1.2, scikit-learn 1.10.0, SciPy 1.18.1, and joblib 1.6.0. Training metadata does not record the original SciPy/joblib versions, so those two versions are validated compatible versions, not proven serialization versions."
+  ],
+  "bundles": {
+    "models/artifacts": {
+      "model_version": "ciciot2023-family-random_forest-20261229T133247Z",
+      "sha256": {
+        "classifier.joblib": "b6926fe68b290c306125caa4b203edf43d772b57b459d05a34aaef0037c0467f",
+        "evaluation.json": "41379771e4ed9dcf8708843d308eb8b59f95c1d5b5866052818f87de603e4f56",
+        "feature_schema.json": "4f7156f99f609fb208ea38365b6203b8c768e809950b954eea24e747bc270e7b",
+        "label_mapping.json": "0d382592e6110df58accbad31eeb70ef67e425b5e798d59ef9f39bd3e24d5122",
+        "model_metadata.json": "fbc726d78996ab9d08d9f76036d8e4bd8db155da35402645771154c35e3ca792",
+        "preprocessor.joblib": "20f3894ca39f747982692f4bc5610ea318a54b0f55a21df6e14e110232c5e410",
+        "threshold_config.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      }
+    },
+    "models/experiments/binary-random-forest": {
+      "model_version": "ciciot2023-binary-random_forest-20261229T134357Z",
+      "sha256": {
+        "classifier.joblib": "a32b44885e43fcda8f71a3595f42f66443795113de7576e003daca4133e2014b",
+        "evaluation.json": "09ed2884f3c3643485b2cdb3d19523e41852e51d83d27b7ee9af0f47356807bf",
+        "feature_schema.json": "4f7156f99f609fb208ea38365b6203b8c768e809950b954eea24e747bc270e7b",
+        "label_mapping.json": "2443ae9ca67a6d79b60224527c1724854882e113105956f1813cb3eb10ca6992",
+        "model_metadata.json": "3c202c5cdf73b372a99479c6654b8fb59e3c66675c797bd87e5c72482d6c2b16",
+        "preprocessor.joblib": "9e749909b29d84b3447326f81622f6ec1ad6e90d0dc57fde6b840138a3b35cc4",
+        "threshold_config.json": "098e91ffb1e096e4d0fa04b733e71d1cbad99e3f81def1ccadd8e65394a5e279"
+      }
+    },
+    "models/experiments/binary-rf-family-split": {
+      "model_version": "ciciot2023-binary-random_forest-20261229T135654Z",
+      "sha256": {
+        "classifier.joblib": "db036cd943809b3f7eef90cd5ab2cab3a85c3d5df6cbd621b89222e6c01e0e62",
+        "evaluation.json": "c2ff5c078e09f2a37b6f93abdffe9b267d00fc7a3f90a4fa435f0225ab92232a",
+        "feature_schema.json": "4f7156f99f609fb208ea38365b6203b8c768e809950b954eea24e747bc270e7b",
+        "label_mapping.json": "2443ae9ca67a6d79b60224527c1724854882e113105956f1813cb3eb10ca6992",
+        "model_metadata.json": "449eaa3ea507004b58425677dd64db5695ff3226f7fd86dd3e15458f16e64f2f",
+        "preprocessor.joblib": "a67873c7bc5dbce11d01912b260a1d1c6b8693ffafbdd5f489f982aa3f1ee936",
+        "threshold_config.json": "098e91ffb1e096e4d0fa04b733e71d1cbad99e3f81def1ccadd8e65394a5e279"
+      }
+    }
+  }
+}
